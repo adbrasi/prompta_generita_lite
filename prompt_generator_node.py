@@ -141,6 +141,12 @@ class PackPromptGeneratorCore:
             return []
 
         if not pingpong:
+            if count > len(lines):
+                logger.warning(
+                    "Pedido de %d prompts em %s mas só há %d linhas únicas; "
+                    "retornando %d sem repetição.",
+                    count, filename, len(lines), len(lines),
+                )
             return rng.sample_unique(lines, min(count, len(lines)))
 
         if filename.lower().endswith("v2.txt"):
@@ -173,7 +179,7 @@ class PackPromptGeneratorCore:
     def _parse_backgrounds(text: str) -> List[str]:
         if not text or not text.strip():
             return []
-        parts = re.split(r"/cut|/|\\n", text.strip(), flags=re.IGNORECASE)
+        parts = re.split(r"/cut|/|\n", text.strip(), flags=re.IGNORECASE)
         seen = set()
         result = []
         for part in parts:
@@ -245,6 +251,7 @@ class PackPromptGeneratorCore:
         if backgrounds and prompts:
             assignments = self._distribute_backgrounds(backgrounds, len(prompts))
             if assignments:
+                rng.rng.shuffle(assignments)
                 prompts = [
                     PromptCleaner.cleanup_tags(f"{prompt}, {bg}")
                     for prompt, bg in zip(prompts, assignments)
@@ -358,4 +365,4 @@ class PackPromptGeneratorNode:
             return (prompts,)
         except Exception as e:
             logger.error(f"Erro no Gerador de prompt de pack (Lite): {e}")
-            return ([f"Erro: {str(e)}"],)
+            return ([],)
